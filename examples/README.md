@@ -1,6 +1,11 @@
 # HX0805-C2 Arduino examples
 
-Pins are set for ESP32, RP2040/RP2350, STM32 and AVR; check them against your board.
+Select your board in **Tools > Board**: [`DevLab_HX0805C2_Pins.h`](../src/DevLab_HX0805C2_Pins.h)
+then sets the pins of its QWIIC connector. Pick the exact model (for example
+*PULSAR ESP32-C6*, not *ESP32C6 Dev Module*, which uses other pins). Other boards
+stop the build with *Board not recognized*. For them, or for custom
+wiring, replace the `#include` of that file with your own `SDA_PIN`, `SCL_PIN`,
+`RST_PIN` and `I2C_FREQ`.
 Open Serial at 115200 baud.
 
 | Sketch | Purpose |
