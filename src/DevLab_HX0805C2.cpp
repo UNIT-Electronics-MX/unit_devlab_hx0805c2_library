@@ -147,7 +147,7 @@ bool DevLab_HX0805C2::changeAddress(uint8_t newAddress) {
     return false;
 }
 
-bool DevLab_HX0805C2::setAddress(uint8_t address) {
+bool DevLab_HX0805C2::connect(uint8_t address) {
     if (address < 0x08U || address > 0x77U) return false;
 
     _address = address;
@@ -170,12 +170,12 @@ uint8_t DevLab_HX0805C2::findDevices(uint8_t *list, uint8_t maxCount) {
 }
 
 bool DevLab_HX0805C2::locate() {
-    if (setAddress(_address)) return true;
+    if (connect(_address)) return true;
 
     // Adopt a sensor found on the bus only when there is no ambiguity.
     uint8_t found[2];
     if (findDevices(found, 2U) != 1U) return false;
-    return setAddress(found[0]);
+    return connect(found[0]);
 }
 
 bool DevLab_HX0805C2::resetFactoryAddress() {
@@ -195,7 +195,7 @@ bool DevLab_HX0805C2::resetFactoryAddress() {
     _verified = false;
     if (!resetSent) return false;
     delay(_kRestartDelayMs);
-    return setAddress(kFactoryAddress);
+    return connect(kFactoryAddress);
 }
 
 bool DevLab_HX0805C2::query(uint8_t command, uint8_t *data, uint8_t length, uint16_t delayMs) {
@@ -241,20 +241,18 @@ bool DevLab_HX0805C2::setConfig(const Config &config) {
         config.debounceMs, uint8_t(config.windowMs / 10U),
         config.minTransitions, uint8_t(config.holdMs / 10U)
     };
-    _wire.beginTransmission(_address);
-    const size_t written = _wire.write(data, sizeof(data));
-    const uint8_t error = _wire.endTransmission();
-    if (written != sizeof(data) || error != 0U) {
+    if (!_ddp.writeBytes(_address, data, sizeof(data))) {
         _verified = false;
         return false;
     }
 
     delay(2U);
-    if (_wire.requestFrom(_address, uint8_t(1)) != 1U) {
+    uint8_t status = 0xFFU;
+    if (!_ddp.readBytes(_address, &status, 1U)) {
         _verified = false;
         return false;
     }
-    return _wire.read() == DDP_STATUS_OK;
+    return status == DDP_STATUS_OK;
 }
 
 bool DevLab_HX0805C2::saveConfig() {
@@ -267,4 +265,22 @@ bool DevLab_HX0805C2::clearActivity() {
     uint8_t status;
     return ensureVerified() && query(kClearActivity, &status, 1U, 2U) &&
            status == DDP_STATUS_OK;
+}
+
+bool DevLab_HX0805C2::readAddress(uint8_t &reportedAddress) {
+    return ensureVerified() && _ddp.getI2cAddress(_address, reportedAddress);
+}
+
+bool DevLab_HX0805C2::usingStoredAddress(bool &stored) {
+    if (!ensureVerified()) return false;
+    uint8_t status = 0xFFU;
+    if (!query(CMD_GET_I2C_STATUS, &status, 1U, _kConfigReadDelayMs) || status > 1U) return false;
+    stored = status == 1U;
+    return true;
+}
+
+bool DevLab_HX0805C2::restart() {
+    if (!ensureVerified() || !_ddp.reset(_address)) return false;
+    delay(_kRestartDelayMs);
+    return connect(_address);
 }

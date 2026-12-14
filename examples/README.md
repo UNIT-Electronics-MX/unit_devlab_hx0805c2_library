@@ -1,15 +1,16 @@
 # HX0805-C2 Arduino examples
 
-Check the SDA and SCL definitions against your board before uploading. Open
-the Serial Monitor or Serial Plotter at 115200 baud.
+Pins are set for ESP32, RP2040/RP2350, STM32 and AVR; check them against your board.
+Open Serial at 115200 baud.
 
 | Sketch | Purpose |
 |---|---|
-| [i2c_scanner](i2c/i2c_scanner) | List devices that respond on the I2C bus. |
-| [changeAddress](i2c/changeAddress) | Reassign a verified sensor using the DDP master. |
-| [sensorChangeAddress](i2c/sensorChangeAddress) | Find, read, reassign or restore a sensor from the Serial Monitor. |
-| [twoSensors](i2c/twoSensors) | Read two sensors on one bus and pulse their LEDs individually. |
-| [userLed](led/userLed) | Control the indicator LED and its pulse duration. |
-| [serialAdcRawPlot](vibration/serialAdcRawPlot) | Plot the raw PA2 ADC signal. |
-| [vibrationActivityReader](vibration/vibrationActivityReader) | Read processed activity, contact state, transitions and overflow. |
-| [motorVibrationMonitor](vibration/motorVibrationMonitor) | Monitor vibration on a motor using processed activity. |
+| [vibration/basic](vibration/basic) | Shortest reading of the vibration state. |
+| [i2c/findModule](i2c/findModule) | Find the module at any address and reconnect. |
+| [i2c/changeAddress](i2c/changeAddress) | `scan`, `use`, `change`, `reset`, `read`, `info` from Serial. |
+| [digital/resetPin](digital/resetPin) | Reset the module from a board pin wired to RST (TP1). |
+| [advanced/multiHX0805C2](advanced/multiHX0805C2) | Several modules, with automatic addresses. |
+| [led/userLed](led/userLed) | User LED and pulse time. |
+| [vibration/sensorHeaderDirect](vibration/sensorHeaderDirect) | Read the SIGNAL pin with an analog input of the board, without I2C. |
+| [vibration/serialAdcRawPlot](vibration/serialAdcRawPlot) | Plot the raw ADC signal. |
+| [vibration/vibrationActivityReader](vibration/vibrationActivityReader) | Activity, contact state, transitions and overflow. |

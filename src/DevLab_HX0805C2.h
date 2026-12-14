@@ -24,9 +24,11 @@ class DevLab_HX0805C2 {
 public:
     /** I2C address of the sensor as shipped, and after resetFactoryAddress(). */
     static constexpr uint8_t kFactoryAddress = 0x25U;
+    static constexpr uint8_t DEFAULT_ADDRESS = kFactoryAddress;
+    static constexpr uint16_t DEVICE_ID = DevLabDDP::DEVICE_HX0805;
 
     explicit DevLab_HX0805C2(TwoWire &wire = Wire, uint8_t address = kFactoryAddress, uint32_t clock = 400000UL)
-    : _wire(wire), _bus(wire, clock), _ddp(_bus, DevLabDDP::DEVICE_HX0805), _address(address), _clock(clock) {}
+    : _bus(wire, clock), _ddp(_bus, DevLabDDP::DEVICE_HX0805), _address(address), _clock(clock) {}
 
     DevLab_HX0805C2(const DevLab_HX0805C2 &) = delete;
     DevLab_HX0805C2 &operator=(const DevLab_HX0805C2 &) = delete;
@@ -34,6 +36,8 @@ public:
     bool begin();
     bool begin(uint8_t sdaPin, uint8_t sclPin, uint32_t clock = 400000UL);
     bool beginRecovered(uint8_t sdaPin, uint8_t sclPin, uint32_t timeoutUs = 20000, bool restart = false);
+    /* readConfig() and setConfig() need module firmware 1.1, or 2.1 or newer. */
+
     /** Reads the 12-bit ADC count on PA2. */
     bool readRaw(uint16_t &rawValue);
 
@@ -102,7 +106,7 @@ public:
     uint8_t address() const { return _address; }
 
     /** Talks to the sensor at another address. Does not change the sensor. */
-    bool setAddress(uint8_t address);
+    bool connect(uint8_t address);
 
     /**
      * Connects to the sensor even if its address was changed: tries the current
@@ -111,6 +115,17 @@ public:
      * on the same bus; give each object its own address instead.
      */
     bool locate();
+
+    /** Address reported by the module. */
+    bool readAddress(uint8_t &reportedAddress);
+
+    /** Reports whether the sensor uses an address stored in flash (true) or
+     *  the factory address (false). */
+    bool usingStoredAddress(bool &stored);
+
+    /** Restarts the sensor and waits until it answers again. Settings applied
+     *  with setConfig() and not saved are lost. */
+    bool restart();
 
     /** Stores a new address (0x08..0x77) in the sensor. */
     bool changeAddress(uint8_t newAddress);
@@ -123,12 +138,15 @@ public:
     /** Writes the addresses of the HX0805-C2 sensors on the bus into list. */
     uint8_t findDevices(uint8_t *list, uint8_t maxCount);
 
+    /* Old names, kept so existing sketches still build. */
+    __attribute__((deprecated("use connect()")))
+    bool setAddress(uint8_t address) { return connect(address); }
+
     DevLabDDP::Master &protocol() { return _ddp; }
     DevLab_I2C_Orchestrator &bus() { return _bus; }
 
 
 private:
-    TwoWire &_wire;
     DevLab_I2C_Orchestrator _bus;
     DevLabDDP::Master _ddp;
     static constexpr uint16_t _kAdcResponseDelayMs = 2U;

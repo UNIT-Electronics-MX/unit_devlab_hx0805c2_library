@@ -6,7 +6,7 @@ address `0x25` and identifies itself as DDP device `0x0105`.
 
 ## Installation
 
-Install `DevLabDDP` (1.1.1 or newer) and `DevLab_Interface` using the Arduino
+Install `DevLabDDP` (1.2.0 or newer) and `DevLab_Interface` (1.4.0 or newer) using the Arduino
 Library Manager. Place this repository in your Arduino sketchbook's
 `libraries` directory or install it as a ZIP.
 
@@ -37,26 +37,38 @@ void loop() {
 }
 ```
 
-## Sensor operations
+## API
 
-- `readActivity()` reports activity, contact state, overflow and the number of
-  transitions in the last complete measurement window.
-- `readRaw()` returns the 12-bit PA2 ADC reading (0–4095). The firmware samples
-  PA2 every 5 ms.
-- `readConfig()` and `setConfig()` read and apply activity settings. The close
-  and open thresholds must differ by at least 100 ADC counts. Debounce accepts
-  0–50 ms, the window 50–2000 ms and hold 10–2550 ms. Window and hold are set in
-  multiples of 10 ms. Minimum transitions accepts 1–255.
-- `saveConfig()` writes the current settings to Flash. `clearActivity()`
-  clears the activity, transition counter and overflow.
-- `locate()` tries the selected address first and then searches the bus for
-  a single matching sensor. `findDevices()` lists matching addresses. Give each
-  sensor its own address before connecting several to the same bus.
-- `changeAddress()` stores a new address in the range `0x08`–`0x77`.
-  `resetFactoryAddress()` restores `0x25` and the factory activity settings.
-- `ledOn()`, `ledOff()` and `ledPulse()` control the indicator LED.
-  `setPulseTime()` accepts 25–1000 ms in steps of 25 ms.
-- `beginRecovered()` can recover an I2C bus held low by a slave.
+Methods return `false` on any failure.
 
-See the [examples](examples/README.md) for Serial Monitor, Serial Plotter,
-address management and LED sketches.
+| Method | What it does |
+|---|---|
+| `begin()` / `begin(sda, scl, clock)` | Start the bus and verify the module. |
+| `beginRecovered(sda, scl)` | The same, releasing a stuck bus first. |
+| `busReady()`, `isConnected()`, `printInfo(out)` | Bus state, module verified, device information. |
+| `address()`, `connect(address)` | Address in use; talk to the module at another address. |
+| `findDevices(list, max)`, `locate()` | Search for modules of this type. |
+| `readAddress(value)`, `usingStoredAddress(stored)` | Address reported by the module and where it comes from. |
+| `changeAddress(newAddress)` | Store a new address (`0x08`-`0x77`). |
+| `resetFactoryAddress()` | Restore `0x25` and the factory activity settings. |
+| `restart()` | Restart the module. Unsaved settings are lost. |
+| `readRaw(value)` | 12-bit ADC reading of PA2 (sampled every 5 ms). |
+| `readActivity(activity)` | Activity, contact state, overflow and transitions of the last window. |
+| `readConfig(config)`, `setConfig(config)` | Activity settings; `setConfig` applies them in RAM. |
+| `saveConfig()` | Write the current settings to Flash. |
+| `clearActivity()` | Clear activity, transition counter and overflow. |
+| `ledOn()`, `ledOff()`, `ledPulse()` | User LED. |
+| `setPulseTime(ms)`, `readPulseTime(ms)` | Pulse length, 25-1000 ms in steps of 25. |
+
+`setAddress()` still builds but is deprecated: use `connect()`.
+
+`setConfig()` limits: the thresholds differ by at least 100 ADC counts, debounce
+0-50 ms, window 50-2000 ms and hold 10-2550 ms (multiples of 10 ms), minimum
+transitions 1-255.
+
+## Firmware
+
+`readConfig()` and `setConfig()` need module firmware 2.1 or newer (or 1.1).
+Firmware 2.0 exchanges the settings one byte at a time and does not work with them.
+
+See the [examples](examples/README.md).
